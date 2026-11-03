@@ -1,0 +1,59 @@
+[
+  {
+    "exam_code": "SSC CGL",
+    "subject": "General Intelligence & Reasoning",
+    "topic": "Analogy",
+    "section": "Tier 1 Reasoning",
+    "source_year": "2023 Shift-1",
+    "question_type": "MCQ_SINGLE",
+    "difficulty": "EASY",
+    "question_text": "Select the option that is related to the third word in the same way as the second word is related to the first word:\nNeedle : Sew :: Pen : ?",
+    "marks": 2.00,
+    "negative_marks": 0.50,
+    "options": [
+      { "label": "A", "text": "Paper", "is_correct": false },
+      { "label": "B", "text": "Ink", "is_correct": false },
+      { "label": "C", "text": "Write", "is_correct": true },
+      { "label": "D", "text": "Author", "is_correct": false }
+    ],
+    "explanation": "A needle is used to sew; similarly, a pen is used to write."
+  },
+  {
+    "exam_code": "SSC CGL",
+    "subject": "Quantitative Aptitude",
+    "topic": "Percentage",
+    "section": "Tier 1 Quantitative Aptitude",
+    "source_year": "2023 Shift-1",
+    "question_type": "MCQ_SINGLE",
+    "difficulty": "MEDIUM",
+    "question_text": "If 20% of A = 50% of B, then what percentage of A is B?",
+    "marks": 2.00,
+    "negative_marks": 0.50,
+    "options": [
+      { "label": "A", "text": "25%", "is_correct": false },
+      { "label": "B", "text": "40%", "is_correct": true },
+      { "label": "C", "text": "50%", "is_correct": false },
+      { "label": "D", "text": "60%", "is_correct": false }
+    ],
+    "explanation": "0.20 * A = 0.50 * B => B / A = 0.20 / 0.50 = 2/5 = 40%."
+  },
+  {
+    "exam_code": "SSC CGL",
+    "subject": "General Awareness",
+    "topic": "Indian Polity",
+    "section": "Tier 1 General Awareness",
+    "source_year": "2023 Shift-1",
+    "question_type": "MCQ_SINGLE",
+    "difficulty": "EASY",
+    "question_text": "Which Article of the Constitution of India provides for the Right to Equality before law?",
+    "marks": 2.00,
+    "negative_marks": 0.50,
+    "options": [
+      { "label": "A", "text": "Article 12", "is_correct": false },
+      { "label": "B", "text": "Article 14", "is_correct": true },
+      { "label": "C", "text": "Article 19", "is_correct": false },
+      { "label": "D", "text": "Article 21", "is_correct": false }
+    ],
+    "explanation": "Article 14 of the Indian Constitution ensures equality before the law or the equal protection of the laws within the territory of India."
+  }
+]
