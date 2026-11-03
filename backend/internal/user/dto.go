@@ -37,3 +37,4 @@ type SwitchExamResponse struct {
 	Rating       int       `json:"rating"`
 	Message      string    `json:"message"`
 }
+

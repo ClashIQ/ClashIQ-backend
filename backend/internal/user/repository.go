@@ -149,3 +149,4 @@ func (r *pgRepository) SwitchActiveExam(ctx context.Context, userID, examID uuid
 		Message:      "Active exam successfully changed. Matchmaking queues refreshed.",
 	}, nil
 }
+

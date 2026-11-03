@@ -75,3 +75,4 @@ func TestJWTExpiredToken(t *testing.T) {
 		t.Errorf("Expected error for expired token, got nil")
 	}
 }
+

@@ -59,3 +59,4 @@ func GetUserEmail(ctx context.Context) (string, bool) {
 	val, ok := ctx.Value(UserEmailKey).(string)
 	return val, ok
 }
+

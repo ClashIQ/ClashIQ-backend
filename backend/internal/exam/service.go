@@ -59,3 +59,4 @@ func (s *examService) GetExamSubjects(ctx context.Context, examID uuid.UUID) ([]
 func (s *examService) GetExamSections(ctx context.Context, examID uuid.UUID) ([]SectionDTO, error) {
 	return s.repo.GetExamSections(ctx, examID)
 }
+

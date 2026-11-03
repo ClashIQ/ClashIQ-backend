@@ -96,3 +96,4 @@ func (h *Handler) SwitchActiveExam(w http.ResponseWriter, r *http.Request) {
 
 	response.JSON(w, http.StatusOK, res)
 }
+

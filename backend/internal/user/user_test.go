@@ -69,3 +69,4 @@ func TestSwitchActiveExam(t *testing.T) {
 		t.Errorf("Expected repository SwitchActiveExam to be invoked")
 	}
 }
+

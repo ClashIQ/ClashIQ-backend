@@ -92,3 +92,4 @@ func (h *Handler) GetExamSections(w http.ResponseWriter, r *http.Request) {
 
 	response.JSON(w, http.StatusOK, sections)
 }
+

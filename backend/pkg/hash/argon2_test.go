@@ -41,3 +41,4 @@ func TestArgon2MalformedHash(t *testing.T) {
 		t.Errorf("Expected error for malformed hash, got nil")
 	}
 }
+

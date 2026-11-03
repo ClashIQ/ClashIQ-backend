@@ -116,3 +116,4 @@ func (r *pgRepository) GetExamSections(ctx context.Context, examID uuid.UUID) ([
 	}
 	return sections, nil
 }
+

@@ -11,10 +11,16 @@ import (
 	"time"
 
 	"github.com/examarena/backend/internal/auth"
+	"github.com/examarena/backend/internal/battle"
 	"github.com/examarena/backend/internal/config"
 	"github.com/examarena/backend/internal/exam"
+	"github.com/examarena/backend/internal/leaderboard"
+	"github.com/examarena/backend/internal/matchmaking"
 	"github.com/examarena/backend/internal/middleware"
+	"github.com/examarena/backend/internal/practice"
+	"github.com/examarena/backend/internal/question"
 	"github.com/examarena/backend/internal/user"
+	wsDomain "github.com/examarena/backend/internal/websocket"
 	"github.com/examarena/backend/pkg/database"
 	"github.com/examarena/backend/pkg/jwt"
 	"github.com/examarena/backend/pkg/redis"
@@ -22,17 +28,17 @@ import (
 	"github.com/go-chi/chi/v5"
 	chiMiddleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
+	"github.com/google/uuid"
 )
 
 func main() {
 	cfg := config.Load()
-
 	log.Printf("Starting ExamArena API Server (Environment: %s)", cfg.Environment)
 
-	// 1. Initialize PostgreSQL connection pool
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
+	// 1. PostgreSQL Connection Pool
 	pgPool, err := database.NewPostgresPool(ctx, database.Config{
 		Host:            cfg.DBHost,
 		Port:            cfg.DBPort,
@@ -46,13 +52,13 @@ func main() {
 		MaxConnIdleTime: 5 * time.Minute,
 	})
 	if err != nil {
-		log.Printf("⚠️ Warning: PostgreSQL connection failed: %v (continuing for mock/dev mode)", err)
+		log.Printf("⚠️ Warning: PostgreSQL connection failed: %v", err)
 	} else {
 		defer pgPool.Close()
 		log.Println("✓ Connected to PostgreSQL successfully")
 	}
 
-	// 2. Initialize Redis Client
+	// 2. Redis Client
 	redisClient, err := redis.NewClient(ctx, redis.Config{
 		Host:     cfg.RedisHost,
 		Port:     cfg.RedisPort,
@@ -60,41 +66,86 @@ func main() {
 		DB:       cfg.RedisDB,
 	})
 	if err != nil {
-		log.Printf("⚠️ Warning: Redis connection failed: %v (matchmaking queues will degrade gracefully)", err)
+		log.Printf("⚠️ Warning: Redis connection failed: %v", err)
 	} else {
 		defer redisClient.Close()
 		log.Println("✓ Connected to Redis successfully")
 	}
 
-	// 3. Initialize Shared Security Managers
+	// 3. Shared Security Managers & WebSocket Hub
 	jwtManager := jwt.NewManager(cfg.JWTSecret, cfg.JWTIssuer, cfg.JWTAccessExpiry, cfg.JWTRefreshExpiry)
 	authMW := middleware.AuthMiddleware(jwtManager)
 
-	// 4. Wire Domains (Clean Architecture Dependency Injection)
+	wsHub := wsDomain.NewHub(redisClient)
+	go wsHub.Run(context.Background())
+
+	// 4. Repositories
 	var (
-		authHandler *auth.Handler
-		userHandler *user.Handler
-		examHandler *exam.Handler
+		authHandler     *auth.Handler
+		userHandler     *user.Handler
+		examHandler     *exam.Handler
+		questionHandler *question.Handler
+		practiceHandler *practice.Handler
+		matchHandler    *matchmaking.Handler
+		battleHandler   *battle.Handler
+		leadHandler     *leaderboard.Handler
+		wsHandler       *wsDomain.Handler
 	)
 
 	if pgPool != nil {
-		// Repositories
 		authRepo := auth.NewRepository(pgPool)
 		userRepo := user.NewRepository(pgPool)
 		examRepo := exam.NewRepository(pgPool)
+		questionRepo := question.NewRepository(pgPool)
+		practiceRepo := practice.NewRepository(pgPool, questionRepo)
+		battleRepo := battle.NewRepository(pgPool)
+		leadRepo := leaderboard.NewRepository(pgPool)
+
+		// 5. Authoritative Battle Engine
+		battleEngine := battle.NewBattleEngine(battleRepo, questionRepo, redisClient, wsHub.BroadcastToBattle)
+
+		// 6. Matchmaking Engine
+		matchCreator := func(ctx context.Context, examID uuid.UUID, mode string, p1, p2 uuid.UUID) (*uuid.UUID, error) {
+			// Fetch current ratings for both players
+			var r1, r2 int
+			_ = pgPool.QueryRow(ctx, "SELECT COALESCE(rating, 1200) FROM user_ratings WHERE user_id = $1 AND exam_id = $2", p1, examID).Scan(&r1)
+			_ = pgPool.QueryRow(ctx, "SELECT COALESCE(rating, 1200) FROM user_ratings WHERE user_id = $1 AND exam_id = $2", p2, examID).Scan(&r2)
+			if r1 == 0 {
+				r1 = 1200
+			}
+			if r2 == 0 {
+				r2 = 1200
+			}
+			return battleEngine.CreateBattleRoom(ctx, examID, mode, p1, p2, r1, r2)
+		}
+
+		queueMgr := matchmaking.NewRedisQueueManager(redisClient)
+		matcherEngine := matchmaking.NewMatcherEngine(queueMgr, matchCreator)
+		matcherEngine.Start(context.Background())
 
 		// Services
 		authService := auth.NewService(authRepo, jwtManager, cfg.JWTRefreshExpiry)
 		userService := user.NewService(userRepo, redisClient)
 		examService := exam.NewService(examRepo)
+		questionService := question.NewService(questionRepo)
+		practiceService := practice.NewService(practiceRepo, questionRepo)
+		matchService := matchmaking.NewService(pgPool, queueMgr, matcherEngine, matchCreator)
+		battleService := battle.NewService(battleRepo)
+		leadService := leaderboard.NewService(leadRepo)
 
 		// Handlers
 		authHandler = auth.NewHandler(authService)
 		userHandler = user.NewHandler(userService)
 		examHandler = exam.NewHandler(examService)
+		questionHandler = question.NewHandler(questionService)
+		practiceHandler = practice.NewHandler(practiceService)
+		matchHandler = matchmaking.NewHandler(matchService)
+		battleHandler = battle.NewHandler(battleService)
+		leadHandler = leaderboard.NewHandler(leadService)
+		wsHandler = wsDomain.NewHandler(wsHub, jwtManager, battleEngine)
 	}
 
-	// 5. Setup Router & Global Middleware
+	// 7. Chi HTTP Router & Global Middleware
 	r := chi.NewRouter()
 
 	r.Use(chiMiddleware.Recoverer)
@@ -108,7 +159,7 @@ func main() {
 		MaxAge:           300,
 	}))
 
-	// 6. Register Routes
+	// Health Check
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 		status := map[string]interface{}{
 			"status":      "ok",
@@ -120,6 +171,12 @@ func main() {
 		response.JSON(w, http.StatusOK, status)
 	})
 
+	// WebSocket Endpoint
+	if wsHandler != nil {
+		r.Get("/ws", wsHandler.ServeWS)
+	}
+
+	// REST API v1 Routes
 	r.Route("/api/v1", func(api chi.Router) {
 		if authHandler != nil {
 			api.Mount("/auth", authHandler.Routes())
@@ -130,9 +187,26 @@ func main() {
 		if examHandler != nil {
 			api.Mount("/exams", examHandler.Routes())
 		}
+		if questionHandler != nil {
+			api.Mount("/questions", questionHandler.Routes())
+		}
+		if practiceHandler != nil {
+			api.Mount("/practice", practiceHandler.Routes(authMW))
+		}
+		if matchHandler != nil {
+			api.Mount("/matchmaking", matchHandler.Routes(authMW))
+			api.Mount("/challenges", matchHandler.Routes(authMW))
+		}
+		if battleHandler != nil {
+			api.Mount("/battles", battleHandler.Routes(authMW))
+		}
+		if leadHandler != nil {
+			api.Mount("/leaderboards", leadHandler.LeaderboardRoutes())
+			api.Mount("/analytics", leadHandler.AnalyticsRoutes(authMW))
+		}
 	})
 
-	// 7. Start HTTP Server with Graceful Shutdown
+	// 8. Start Server with Graceful Shutdown
 	srv := &http.Server{
 		Addr:         fmt.Sprintf(":%s", cfg.AppPort),
 		Handler:      r,
@@ -148,7 +222,6 @@ func main() {
 		}
 	}()
 
-	// Listen for OS interrupt signals for graceful termination (Cloud Run SIGTERM)
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	<-quit

@@ -28,3 +28,4 @@ type SectionDTO struct {
 	Description string    `json:"description"`
 	SortOrder   int       `json:"sort_order"`
 }
+

@@ -72,3 +72,4 @@ func main() {
 
 	fmt.Println("All migrations and initial seeds completed successfully.")
 }
+

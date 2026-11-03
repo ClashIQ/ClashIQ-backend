@@ -179,3 +179,4 @@ func main() {
 
 	fmt.Printf("\n Successfully imported %d questions with answers and explanations into PostgreSQL!\n", importedCount)
 }
+

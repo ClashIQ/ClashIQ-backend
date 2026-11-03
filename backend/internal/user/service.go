@@ -50,3 +50,4 @@ func (s *userService) SwitchActiveExam(ctx context.Context, userID, examID uuid.
 	// 2. Perform DB active_exam switch and ensure user_ratings row
 	return s.repo.SwitchActiveExam(ctx, userID, examID)
 }
+

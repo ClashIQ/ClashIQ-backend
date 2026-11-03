@@ -60,3 +60,4 @@ func TestListExamsGrouped(t *testing.T) {
 		t.Errorf("Expected Railway category with 1 exam, got %s with %d exams", grouped[1].Category, len(grouped[1].Exams))
 	}
 }
+

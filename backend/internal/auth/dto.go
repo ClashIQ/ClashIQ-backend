@@ -43,3 +43,4 @@ type AuthResponse struct {
 	User   UserDTO   `json:"user"`
 	Tokens TokensDTO `json:"tokens"`
 }
+

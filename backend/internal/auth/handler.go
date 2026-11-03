@@ -98,3 +98,4 @@ func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
 	_ = h.service.Logout(r.Context(), req)
 	response.JSON(w, http.StatusOK, map[string]string{"message": "Logged out successfully"})
 }
+
