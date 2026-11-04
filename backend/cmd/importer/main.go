@@ -61,6 +61,7 @@ func main() {
 	defer cancel()
 
 	pool, err := database.NewPostgresPool(ctx, database.Config{
+		URL:      cfg.DatabaseURL,
 		Host:     cfg.DBHost,
 		Port:     cfg.DBPort,
 		User:     cfg.DBUser,

@@ -40,6 +40,7 @@ func main() {
 
 	// 1. PostgreSQL Connection Pool
 	pgPool, err := database.NewPostgresPool(ctx, database.Config{
+		URL:             cfg.DatabaseURL,
 		Host:            cfg.DBHost,
 		Port:            cfg.DBPort,
 		User:            cfg.DBUser,
@@ -60,10 +61,12 @@ func main() {
 
 	// 2. Redis Client
 	redisClient, err := redis.NewClient(ctx, redis.Config{
+		URL:      cfg.RedisURL,
 		Host:     cfg.RedisHost,
 		Port:     cfg.RedisPort,
 		Password: cfg.RedisPassword,
 		DB:       cfg.RedisDB,
+		UseTLS:   cfg.RedisTLS,
 	})
 	if err != nil {
 		log.Printf("⚠️ Warning: Redis connection failed: %v", err)

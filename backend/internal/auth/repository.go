@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -88,8 +89,11 @@ func (r *pgRepository) CreateUser(ctx context.Context, name, email, passwordHash
 		&user.UpdatedAt,
 	)
 	if err != nil {
-		// Unique constraint violation check
-		return nil, ErrUserAlreadyExists
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "uq_users_email" {
+			return nil, ErrUserAlreadyExists
+		}
+		return nil, err
 	}
 
 	// Initialize user_xp row (write isolation)
@@ -236,4 +240,3 @@ func hashToken(token string) string {
 	h := sha256.Sum256([]byte(token))
 	return hex.EncodeToString(h[:])
 }
-

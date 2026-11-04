@@ -3,12 +3,15 @@ package database
 import (
 	"context"
 	"fmt"
+	"net"
+	"net/url"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Config struct {
+	URL             string
 	Host            string
 	Port            string
 	User            string
@@ -23,10 +26,16 @@ type Config struct {
 
 // NewPostgresPool initializes and validates a high-performance pgx connection pool.
 func NewPostgresPool(ctx context.Context, cfg Config) (*pgxpool.Pool, error) {
-	connString := fmt.Sprintf(
-		"host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
-		cfg.Host, cfg.Port, cfg.User, cfg.Password, cfg.DBName, cfg.SSLMode,
-	)
+	connString := cfg.URL
+	if connString == "" {
+		connString = (&url.URL{
+			Scheme:   "postgres",
+			User:     url.UserPassword(cfg.User, cfg.Password),
+			Host:     net.JoinHostPort(cfg.Host, cfg.Port),
+			Path:     "/" + cfg.DBName,
+			RawQuery: url.Values{"sslmode": []string{cfg.SSLMode}}.Encode(),
+		}).String()
+	}
 
 	poolConfig, err := pgxpool.ParseConfig(connString)
 	if err != nil {
@@ -72,4 +81,3 @@ func NewPostgresPool(ctx context.Context, cfg Config) (*pgxpool.Pool, error) {
 
 	return pool, nil
 }
-

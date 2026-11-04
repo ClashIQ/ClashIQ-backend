@@ -9,23 +9,26 @@ import (
 )
 
 type Config struct {
-	AppPort         string
-	Environment     string
-	DBHost          string
-	DBPort          string
-	DBUser          string
-	DBPassword      string
-	DBName          string
-	DBSSLMode       string
-	DBMaxConns      int32
-	DBMinConns      int32
-	RedisHost       string
-	RedisPort       string
-	RedisPassword   string
-	RedisDB         int
-	JWTSecret       string
-	JWTIssuer       string
-	JWTAccessExpiry time.Duration
+	AppPort          string
+	Environment      string
+	DatabaseURL      string
+	DBHost           string
+	DBPort           string
+	DBUser           string
+	DBPassword       string
+	DBName           string
+	DBSSLMode        string
+	DBMaxConns       int32
+	DBMinConns       int32
+	RedisURL         string
+	RedisHost        string
+	RedisPort        string
+	RedisPassword    string
+	RedisDB          int
+	RedisTLS         bool
+	JWTSecret        string
+	JWTIssuer        string
+	JWTAccessExpiry  time.Duration
 	JWTRefreshExpiry time.Duration
 }
 
@@ -36,6 +39,7 @@ func Load() *Config {
 	return &Config{
 		AppPort:          getEnv("PORT", "8080"),
 		Environment:      getEnv("ENV", "development"),
+		DatabaseURL:      getEnv("DATABASE_URL", ""),
 		DBHost:           getEnv("DB_HOST", "localhost"),
 		DBPort:           getEnv("DB_PORT", "5432"),
 		DBUser:           getEnv("DB_USER", "postgres"),
@@ -44,10 +48,12 @@ func Load() *Config {
 		DBSSLMode:        getEnv("DB_SSLMODE", "disable"),
 		DBMaxConns:       int32(getEnvAsInt("DB_MAX_CONNS", 25)),
 		DBMinConns:       int32(getEnvAsInt("DB_MIN_CONNS", 5)),
+		RedisURL:         getEnv("REDIS_URL", ""),
 		RedisHost:        getEnv("REDIS_HOST", "localhost"),
 		RedisPort:        getEnv("REDIS_PORT", "6379"),
 		RedisPassword:    getEnv("REDIS_PASSWORD", ""),
 		RedisDB:          getEnvAsInt("REDIS_DB", 0),
+		RedisTLS:         getEnv("REDIS_TLS", "") == "true",
 		JWTSecret:        getEnv("JWT_SECRET", "super-secret-examarena-key-change-in-production-12345"),
 		JWTIssuer:        getEnv("JWT_ISSUER", "examarena-api"),
 		JWTAccessExpiry:  time.Duration(getEnvAsInt("JWT_ACCESS_EXPIRY_MINUTES", 15)) * time.Minute,
@@ -69,4 +75,3 @@ func getEnvAsInt(key string, defaultVal int) int {
 	}
 	return defaultVal
 }
-
