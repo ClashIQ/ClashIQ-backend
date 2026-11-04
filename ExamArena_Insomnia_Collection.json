@@ -1,0 +1,846 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-11-03T13:30:00.000Z",
+  "__export_source": "insomnia.desktop.app:v10.0.0",
+  "resources": [
+    {
+      "_id": "wrk_examarena",
+      "parentId": null,
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "name": "ExamArena Backend API",
+      "description": "REST API testing collection for ExamArena. Set the environment values for your local API, then register/login and copy the returned tokens and IDs into the environment.",
+      "scope": "collection",
+      "_type": "workspace"
+    },
+    {
+      "_id": "env_base",
+      "parentId": "wrk_examarena",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "name": "Base Environment",
+      "data": {
+        "base_url": "http://localhost:8080/api/v1",
+        "access_token": "",
+        "refresh_token": "",
+        "exam_id": "",
+        "subject_id": "",
+        "session_id": "",
+        "question_id": "",
+        "option_id": "",
+        "invite_code": "",
+        "battle_id": ""
+      },
+      "dataPropertyOrder": {
+        "&": [
+          "base_url",
+          "access_token",
+          "refresh_token",
+          "exam_id",
+          "subject_id",
+          "session_id",
+          "question_id",
+          "option_id",
+          "invite_code",
+          "battle_id"
+        ]
+      },
+      "color": "#38bdf8",
+      "isPrivate": false,
+      "metaSortKey": 1,
+      "_type": "environment"
+    },
+    {
+      "_id": "fld_health",
+      "parentId": "wrk_examarena",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "name": "1. Health & Server Info",
+      "description": "",
+      "environment": {},
+      "environmentPropertyOrder": null,
+      "metaSortKey": 100,
+      "_type": "request_group"
+    },
+    {
+      "_id": "req_health",
+      "parentId": "fld_health",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "http://localhost:8080/health",
+      "name": "System Health Check",
+      "description": "Verifies that API server, PostgreSQL pool, and Redis connection are healthy.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 101,
+      "_type": "request"
+    },
+    {
+      "_id": "fld_auth",
+      "parentId": "wrk_examarena",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "name": "2. Authentication",
+      "description": "",
+      "environment": {},
+      "environmentPropertyOrder": null,
+      "metaSortKey": 200,
+      "_type": "request_group"
+    },
+    {
+      "_id": "req_register",
+      "parentId": "fld_auth",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/auth/register",
+      "name": "Register New Aspirant",
+      "description": "Creates user account with Argon2id password hash and returns JWT pair.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"Arjun Sharma\",\n  \"email\": \"arjun@example.com\",\n  \"password\": \"SecurePass123!\",\n  \"preferred_language\": \"en\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 201,
+      "_type": "request"
+    },
+    {
+      "_id": "req_login",
+      "parentId": "fld_auth",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/auth/login",
+      "name": "Login User",
+      "description": "Authenticates user and returns fresh access token and refresh token.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"arjun@example.com\",\n  \"password\": \"SecurePass123!\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 202,
+      "_type": "request"
+    },
+    {
+      "_id": "req_refresh",
+      "parentId": "fld_auth",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/auth/refresh",
+      "name": "Refresh Access Token",
+      "description": "Rotates refresh token and issues a new 15-minute access token.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"refresh_token\": \"{{ _.refresh_token }}\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 203,
+      "_type": "request"
+    },
+    {
+      "_id": "req_logout",
+      "parentId": "fld_auth",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/auth/logout",
+      "name": "Logout",
+      "description": "Revokes the active refresh token.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"refresh_token\": \"{{ _.refresh_token }}\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}"
+      },
+      "metaSortKey": 204,
+      "_type": "request"
+    },
+    {
+      "_id": "fld_exams",
+      "parentId": "wrk_examarena",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "name": "3. Exams Catalog",
+      "description": "",
+      "environment": {},
+      "environmentPropertyOrder": null,
+      "metaSortKey": 300,
+      "_type": "request_group"
+    },
+    {
+      "_id": "req_list_exams",
+      "parentId": "fld_exams",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/exams",
+      "name": "List Exams (Grouped by Category)",
+      "description": "Returns all available active exams grouped under SSC, Railway, Banking, and State Government.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 301,
+      "_type": "request"
+    },
+    {
+      "_id": "req_get_exam",
+      "parentId": "fld_exams",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/exams/{{ _.exam_id }}",
+      "name": "Get Exam by ID",
+      "description": "Returns metadata for a specific exam.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 302,
+      "_type": "request"
+    },
+    {
+      "_id": "req_exam_subjects",
+      "parentId": "fld_exams",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/exams/{{ _.exam_id }}/subjects",
+      "name": "Get Exam Subjects",
+      "description": "Returns academic subjects for the chosen exam.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 303,
+      "_type": "request"
+    },
+    {
+      "_id": "req_exam_sections",
+      "parentId": "fld_exams",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/exams/{{ _.exam_id }}/sections",
+      "name": "Get Exam Sections",
+      "description": "Returns sections for the selected exam.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 304,
+      "_type": "request"
+    },
+    {
+      "_id": "fld_user",
+      "parentId": "wrk_examarena",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "name": "4. User Profile & Exam Selection",
+      "description": "",
+      "environment": {},
+      "environmentPropertyOrder": null,
+      "metaSortKey": 400,
+      "_type": "request_group"
+    },
+    {
+      "_id": "req_get_me",
+      "parentId": "fld_user",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/users/me",
+      "name": "Get My Profile",
+      "description": "Returns current user details, active exam, rating, and XP level.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}"
+      },
+      "metaSortKey": 401,
+      "_type": "request"
+    },
+    {
+      "_id": "req_update_me",
+      "parentId": "fld_user",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/users/me",
+      "name": "Update Profile Details",
+      "description": "Updates name, avatar URL, or preferred language.",
+      "method": "PATCH",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"Arjun Kumar Sharma\",\n  \"preferred_language\": \"en\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}"
+      },
+      "metaSortKey": 402,
+      "_type": "request"
+    },
+    {
+      "_id": "req_switch_exam",
+      "parentId": "fld_user",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/users/me/active-exam",
+      "name": "Switch Active Exam",
+      "description": "Switches user's target exam (e.g. to SSC CGL). Evicts any pending matchmaking queue entry in Redis and initializes 1200 rating.",
+      "method": "PATCH",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"exam_id\": \"{{ _.exam_id }}\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}"
+      },
+      "metaSortKey": 403,
+      "_type": "request"
+    },
+    {
+      "_id": "fld_questions",
+      "parentId": "wrk_examarena",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "name": "5. Questions Bank & Bulk Import",
+      "description": "",
+      "environment": {},
+      "environmentPropertyOrder": null,
+      "metaSortKey": 500,
+      "_type": "request_group"
+    },
+    {
+      "_id": "req_list_questions",
+      "parentId": "fld_questions",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/questions?limit=10",
+      "name": "List Questions",
+      "description": "Returns paginated questions with optional exam and difficulty filters.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 501,
+      "_type": "request"
+    },
+    {
+      "_id": "req_create_question",
+      "parentId": "fld_questions",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/questions",
+      "name": "Create Question with Options",
+      "description": "Admin creates a question, marks choices, and maps to exams.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"question_text\": \"Which Article of the Indian Constitution ensures Equality before law?\",\n  \"question_type\": \"MCQ_SINGLE\",\n  \"difficulty\": \"EASY\",\n  \"explanation\": \"Article 14 ensures equality before law within the territory of India.\",\n  \"marks\": 2.0,\n  \"negative_marks\": 0.5,\n  \"source_year\": \"2023\",\n  \"exam_ids\": [\"{{ _.exam_id }}\"],\n  \"options\": [\n    { \"option_label\": \"A\", \"option_text\": \"Article 12\", \"is_correct\": false },\n    { \"option_label\": \"B\", \"option_text\": \"Article 14\", \"is_correct\": true },\n    { \"option_label\": \"C\", \"option_text\": \"Article 19\", \"is_correct\": false },\n    { \"option_label\": \"D\", \"option_text\": \"Article 21\", \"is_correct\": false }\n  ]\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 502,
+      "_type": "request"
+    },
+    {
+      "_id": "req_get_question",
+      "parentId": "fld_questions",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/questions/{{ _.question_id }}",
+      "name": "Get Question by ID",
+      "description": "Returns a question and its options. Set question_id from a question response.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 503,
+      "_type": "request"
+    },
+    {
+      "_id": "req_publish_question",
+      "parentId": "fld_questions",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/questions/{{ _.question_id }}/publish",
+      "name": "Publish Question",
+      "description": "Publishes the question identified by question_id.",
+      "method": "PATCH",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 504,
+      "_type": "request"
+    },
+    {
+      "_id": "req_archive_question",
+      "parentId": "fld_questions",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/questions/{{ _.question_id }}/archive",
+      "name": "Archive Question",
+      "description": "Archives the question identified by question_id.",
+      "method": "PATCH",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 505,
+      "_type": "request"
+    },
+    {
+      "_id": "req_bulk_import",
+      "parentId": "fld_questions",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/questions/bulk-import",
+      "name": "Bulk Import Question Paper (JSON)",
+      "description": "Imports an entire question paper directly with answer keys in one atomic transaction.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "[\n  {\n    \"exam_code\": \"SSC CGL\",\n    \"subject\": \"General Intelligence\",\n    \"topic\": \"Analogy\",\n    \"question_type\": \"MCQ_SINGLE\",\n    \"difficulty\": \"EASY\",\n    \"question_text\": \"Needle : Sew :: Pen : ?\",\n    \"marks\": 2.0,\n    \"negative_marks\": 0.5,\n    \"options\": [\n      { \"option_label\": \"A\", \"option_text\": \"Paper\", \"is_correct\": false },\n      { \"option_label\": \"B\", \"option_text\": \"Ink\", \"is_correct\": false },\n      { \"option_label\": \"C\", \"option_text\": \"Write\", \"is_correct\": true },\n      { \"option_label\": \"D\", \"option_text\": \"Author\", \"is_correct\": false }\n    ],\n    \"explanation\": \"A needle is used to sew; a pen is used to write.\"\n  }\n]"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 506,
+      "_type": "request"
+    },
+    {
+      "_id": "fld_practice",
+      "parentId": "wrk_examarena",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "name": "6. Solo Practice Engine",
+      "description": "",
+      "environment": {},
+      "environmentPropertyOrder": null,
+      "metaSortKey": 600,
+      "_type": "request_group"
+    },
+    {
+      "_id": "req_start_practice",
+      "parentId": "fld_practice",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/practice/start",
+      "name": "Start Practice Session",
+      "description": "Begins solo practice mode scoped to active exam and optional topic.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"exam_id\": \"{{ _.exam_id }}\",\n  \"question_count\": 5\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}"
+      },
+      "metaSortKey": 601,
+      "_type": "request"
+    },
+    {
+      "_id": "req_next_practice",
+      "parentId": "fld_practice",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/practice/{{ _.session_id }}/next",
+      "name": "Get Next Practice Question",
+      "description": "Fetches current question in the practice queue without leaking the answer key.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}"
+      },
+      "metaSortKey": 602,
+      "_type": "request"
+    },
+    {
+      "_id": "req_answer_practice",
+      "parentId": "fld_practice",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/practice/{{ _.session_id }}/answer",
+      "name": "Submit Practice Answer",
+      "description": "Set question_id and option_id from the next-question response, then submit to evaluate the answer.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"question_id\": \"{{ _.question_id }}\",\n          \"selected_option_id\": \"{{ _.option_id }}\",\n  \"response_time_ms\": 2400\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}"
+      },
+      "metaSortKey": 603,
+      "_type": "request"
+    },
+    {
+      "_id": "req_complete_practice",
+      "parentId": "fld_practice",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/practice/{{ _.session_id }}/complete",
+      "name": "Complete Practice Session",
+      "description": "Calculates final accuracy percentage and awards XP.",
+      "method": "POST",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}"
+      },
+      "metaSortKey": 604,
+      "_type": "request"
+    },
+    {
+      "_id": "fld_matchmaking",
+      "parentId": "wrk_examarena",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "name": "7. Matchmaking & Challenges",
+      "description": "",
+      "environment": {},
+      "environmentPropertyOrder": null,
+      "metaSortKey": 700,
+      "_type": "request_group"
+    },
+    {
+      "_id": "req_join_queue",
+      "parentId": "fld_matchmaking",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/matchmaking/join",
+      "name": "Join Matchmaking Queue",
+      "description": "Enqueues player into exact same-exam Redis queue key.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"game_mode\": \"QUICK_DUEL\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}"
+      },
+      "metaSortKey": 701,
+      "_type": "request"
+    },
+    {
+      "_id": "req_match_status",
+      "parentId": "fld_matchmaking",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/matchmaking/status",
+      "name": "Get Queue / Match Status",
+      "description": "Checks if an opponent was found and returns battle_id.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}"
+      },
+      "metaSortKey": 702,
+      "_type": "request"
+    },
+    {
+      "_id": "req_cancel_queue",
+      "parentId": "fld_matchmaking",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/matchmaking/cancel",
+      "name": "Cancel Matchmaking",
+      "description": "Removes user from queue and purges Redis tracker.",
+      "method": "DELETE",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}"
+      },
+      "metaSortKey": 703,
+      "_type": "request"
+    },
+    {
+      "_id": "req_create_challenge",
+      "parentId": "fld_matchmaking",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/challenges/create",
+      "name": "Create Friend Challenge",
+      "description": "Generates 6-character unique invite code.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"game_mode\": \"QUICK_DUEL\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}"
+      },
+      "metaSortKey": 704,
+      "_type": "request"
+    },
+    {
+      "_id": "req_join_challenge",
+      "parentId": "fld_matchmaking",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/challenges/join",
+      "name": "Join Friend Challenge by Code",
+      "description": "Validates invite code and ensures both players share the exact same active exam.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"invite_code\": \"{{ _.invite_code }}\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}"
+      },
+      "metaSortKey": 705,
+      "_type": "request"
+    },
+    {
+      "_id": "fld_battles",
+      "parentId": "wrk_examarena",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "name": "8. Battles & Results",
+      "description": "",
+      "environment": {},
+      "environmentPropertyOrder": null,
+      "metaSortKey": 800,
+      "_type": "request_group"
+    },
+    {
+      "_id": "req_get_battle",
+      "parentId": "fld_battles",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/battles/{{ _.battle_id }}",
+      "name": "Get Battle Details",
+      "description": "Returns status, participants, and final scores for a battle.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}"
+      },
+      "metaSortKey": 801,
+      "_type": "request"
+    },
+    {
+      "_id": "req_battle_history",
+      "parentId": "fld_battles",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/battles/history?limit=10",
+      "name": "Get Battle History",
+      "description": "Returns paginated past duels with WIN/LOSS/DRAW status and rating change.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}"
+      },
+      "metaSortKey": 802,
+      "_type": "request"
+    },
+    {
+      "_id": "fld_leaderboards",
+      "parentId": "wrk_examarena",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "name": "9. Leaderboards & Analytics",
+      "description": "",
+      "environment": {},
+      "environmentPropertyOrder": null,
+      "metaSortKey": 900,
+      "_type": "request_group"
+    },
+    {
+      "_id": "req_global_leaderboard",
+      "parentId": "fld_leaderboards",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/leaderboards/global?limit=20",
+      "name": "Global XP Leaderboard",
+      "description": "Ranked players by total XP and level.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 901,
+      "_type": "request"
+    },
+    {
+      "_id": "req_exam_leaderboard",
+      "parentId": "fld_leaderboards",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/leaderboards/exams/{{ _.exam_id }}?limit=20",
+      "name": "Exam Elo Leaderboard",
+      "description": "Ranked aspirants preparing for this specific exam ordered by Elo rating.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {},
+      "metaSortKey": 902,
+      "_type": "request"
+    },
+    {
+      "_id": "req_my_analytics",
+      "parentId": "fld_leaderboards",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/analytics/me",
+      "name": "My Performance Analytics",
+      "description": "Returns win rate %, overall accuracy %, total duels, and average response latency.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}"
+      },
+      "metaSortKey": 903,
+      "_type": "request"
+    },
+    {
+      "_id": "req_topic_analytics",
+      "parentId": "fld_leaderboards",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/analytics/topics",
+      "name": "Topic Accuracy & Weak Areas",
+      "description": "Identifies weak syllabus topics (<50% accuracy) for targeted solo practice.",
+      "method": "GET",
+      "body": {},
+      "parameters": [],
+      "headers": [],
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}"
+      },
+      "metaSortKey": 904,
+      "_type": "request"
+    }
+  ]
+}

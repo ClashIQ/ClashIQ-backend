@@ -1,0 +1,42 @@
+steps:
+  # 1. Build Container Image with Docker
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - 'asia-south1-docker.pkg.dev/$PROJECT_ID/examarena/api:$COMMIT_SHA'
+      - '-t'
+      - 'asia-south1-docker.pkg.dev/$PROJECT_ID/examarena/api:latest'
+      - '-f'
+      - 'deploy/Dockerfile'
+      - '.'
+
+  # 2. Push Image to Google Artifact Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - '--all-tags'
+      - 'asia-south1-docker.pkg.dev/$PROJECT_ID/examarena/api'
+
+  # 3. Deploy to Cloud Run with WebSocket support
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'examarena-api'
+      - '--image=asia-south1-docker.pkg.dev/$PROJECT_ID/examarena/api:$COMMIT_SHA'
+      - '--region=asia-south1'
+      - '--platform=managed'
+      - '--allow-unauthenticated'
+      - '--timeout=3600'         # 60-minute WebSocket session timeout
+      - '--concurrency=100'
+      - '--min-instances=1'      # Keep at least 1 warm instance for real-time WebSocket connections
+      - '--max-instances=10'
+      - '--memory=1Gi'
+      - '--cpu=1'
+
+images:
+  - 'asia-south1-docker.pkg.dev/$PROJECT_ID/examarena/api:$COMMIT_SHA'
+  - 'asia-south1-docker.pkg.dev/$PROJECT_ID/examarena/api:latest'
+

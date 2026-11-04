@@ -1,0 +1,9 @@
+.git
+.gitignore
+.env
+backend/.env
+ExamArena_Insomnia_Collection.json
+*.md
+docker-compose.yml
+tmp/
+
