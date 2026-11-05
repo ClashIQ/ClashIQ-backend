@@ -1,6 +1,7 @@
 package question
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -35,6 +36,28 @@ type CreateOptionRequest struct {
 	OptionText  string `json:"option_text"`
 	IsCorrect   bool   `json:"is_correct"`
 	SortOrder   int    `json:"sort_order"`
+}
+
+// UnmarshalJSON supports both {option_label, option_text} and {label, text} formats
+func (o *CreateOptionRequest) UnmarshalJSON(data []byte) error {
+	type Alias CreateOptionRequest
+	aux := &struct {
+		Label string `json:"label"`
+		Text  string `json:"text"`
+		*Alias
+	}{
+		Alias: (*Alias)(o),
+	}
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+	if o.OptionLabel == "" && aux.Label != "" {
+		o.OptionLabel = aux.Label
+	}
+	if o.OptionText == "" && aux.Text != "" {
+		o.OptionText = aux.Text
+	}
+	return nil
 }
 
 type CreateQuestionRequest struct {

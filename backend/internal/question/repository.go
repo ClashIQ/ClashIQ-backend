@@ -3,6 +3,7 @@ package question
 import (
 	"context"
 	"errors"
+	"strconv"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -299,13 +300,20 @@ func (r *pgRepository) BulkImport(ctx context.Context, items []BulkImportItem) (
 		TotalProcessed: len(items),
 	}
 
+	examCache := make(map[string]uuid.UUID)
+
 	for i, item := range items {
-		// Resolve exam ID
-		var examID uuid.UUID
-		err := r.db.QueryRow(ctx, "SELECT id FROM exams WHERE name ILIKE $1 OR category ILIKE $1 LIMIT 1", "%"+item.ExamCode+"%").Scan(&examID)
-		if err != nil {
-			resp.Errors = append(resp.Errors, "Row "+string(rune(i+1))+": Exam not found matching "+item.ExamCode)
-			continue
+		rowNum := strconv.Itoa(i + 1)
+
+		// Resolve exam ID with caching
+		examID, found := examCache[item.ExamCode]
+		if !found {
+			err := r.db.QueryRow(ctx, "SELECT id FROM exams WHERE name ILIKE $1 OR category ILIKE $1 LIMIT 1", "%"+item.ExamCode+"%").Scan(&examID)
+			if err != nil {
+				resp.Errors = append(resp.Errors, "Row "+rowNum+": Exam not found matching "+item.ExamCode)
+				continue
+			}
+			examCache[item.ExamCode] = examID
 		}
 
 		req := CreateQuestionRequest{
@@ -321,9 +329,9 @@ func (r *pgRepository) BulkImport(ctx context.Context, items []BulkImportItem) (
 			Options:       item.Options,
 		}
 
-		_, err = r.CreateQuestion(ctx, req)
+		_, err := r.CreateQuestion(ctx, req)
 		if err != nil {
-			resp.Errors = append(resp.Errors, "Row "+string(rune(i+1))+": "+err.Error())
+			resp.Errors = append(resp.Errors, "Row "+rowNum+": "+err.Error())
 		} else {
 			resp.TotalImported++
 		}

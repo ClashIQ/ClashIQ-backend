@@ -2,6 +2,7 @@ package question
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 
 	"github.com/google/uuid"
@@ -88,5 +89,27 @@ func TestQuestionValidation(t *testing.T) {
 	}
 	if q.QuestionText != "What is 2+2?" {
 		t.Errorf("Unexpected question text: %s", q.QuestionText)
+	}
+}
+
+func TestOptionJSONUnmarshal(t *testing.T) {
+	// Format 1: sample paper JSON using "label" and "text"
+	raw1 := `{"label": "A", "text": "Paper", "is_correct": false}`
+	var opt1 CreateOptionRequest
+	if err := json.Unmarshal([]byte(raw1), &opt1); err != nil {
+		t.Fatalf("Failed to unmarshal label/text format: %v", err)
+	}
+	if opt1.OptionLabel != "A" || opt1.OptionText != "Paper" || opt1.IsCorrect != false {
+		t.Errorf("Expected {A, Paper, false}, got %+v", opt1)
+	}
+
+	// Format 2: standard format using "option_label" and "option_text"
+	raw2 := `{"option_label": "B", "option_text": "Write", "is_correct": true}`
+	var opt2 CreateOptionRequest
+	if err := json.Unmarshal([]byte(raw2), &opt2); err != nil {
+		t.Fatalf("Failed to unmarshal option_label/option_text format: %v", err)
+	}
+	if opt2.OptionLabel != "B" || opt2.OptionText != "Write" || opt2.IsCorrect != true {
+		t.Errorf("Expected {B, Write, true}, got %+v", opt2)
 	}
 }
