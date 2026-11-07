@@ -31,7 +31,8 @@ func NewRepository(db *pgxpool.Pool) Repository {
 func (r *pgRepository) GetProfile(ctx context.Context, userID uuid.UUID) (*ProfileResponse, error) {
 	query := `
 		SELECT 
-			u.id, u.name, u.email, u.avatar_url, u.preferred_language, u.xp, u.level,
+			u.id, u.name, u.email, u.phone, u.is_email_verified, u.is_phone_verified,
+			u.avatar_url, u.preferred_language, u.xp, u.level,
 			e.id, e.name, e.category,
 			COALESCE(ur.rating, 1200), COALESCE(ur.win_streak, 0)
 		FROM users u
@@ -52,6 +53,9 @@ func (r *pgRepository) GetProfile(ctx context.Context, userID uuid.UUID) (*Profi
 		&res.ID,
 		&res.Name,
 		&res.Email,
+		&res.Phone,
+		&res.IsEmailVerified,
+		&res.IsPhoneVerified,
 		&res.AvatarURL,
 		&res.PreferredLanguage,
 		&res.XP,

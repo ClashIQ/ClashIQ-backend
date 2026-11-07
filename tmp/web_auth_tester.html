@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ExamArena — Auth & Google Sign-In Live Tester</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card-bg: #151c2e;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --border: #223049;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --success: #10b981;
+      --error: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding: 24px 16px; display: flex; justify-content: center; }
+    .container { max-width: 960px; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 768px) { .container { grid-template-columns: 1fr; } }
+    .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 24px; }
+    .full-width { grid-column: 1 / -1; }
+    h2 { font-size: 18px; color: var(--accent); margin-bottom: 6px; }
+    p.subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
+    label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); display: block; margin-bottom: 6px; }
+    input, select { width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border); background: #0f1626; color: var(--text); font-size: 14px; margin-bottom: 12px; outline: none; }
+    input:focus, select:focus { border-color: var(--accent); }
+    button { width: 100%; padding: 11px 16px; border-radius: 8px; border: none; background: var(--accent); color: #0b0f19; font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.2s; }
+    button:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary { background: transparent; border: 1px solid var(--border); color: var(--text); margin-top: 4px; }
+    .btn-secondary:hover { background: #1c273e; }
+    .divider { text-align: center; margin: 16px 0; font-size: 11px; color: var(--text-muted); position: relative; }
+    .divider::before, .divider::after { content: ""; position: absolute; top: 50%; width: 40%; height: 1px; background: var(--border); }
+    .divider::before { left: 0; } .divider::after { right: 0; }
+    .otp-inputs { display: flex; gap: 8px; justify-content: space-between; margin-bottom: 14px; }
+    .otp-inputs input { width: 44px; height: 50px; text-align: center; font-size: 22px; font-weight: bold; margin-bottom: 0; }
+    pre { background: #080c14; border: 1px solid var(--border); padding: 16px; border-radius: 8px; font-size: 12px; color: #38bdf8; overflow-x: auto; max-height: 280px; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+    .badge-success { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+    .badge-pending { background: rgba(245, 158, 11, 0.2); color: #f59e0b; }
+    .badge-error { background: rgba(239, 68, 68, 0.2); color: var(--error); }
+    .timer { font-size: 12px; color: var(--text-muted); text-align: center; margin-top: 6px; }
+    .server-bar { display: flex; gap: 12px; align-items: center; }
+    .server-bar select { margin-bottom: 0; flex: 1; }
+    .server-bar button { width: auto; white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Top Bar: Target Server Selector -->
+    <div class="card full-width">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <div>
+          <h2>Target Backend Server</h2>
+          <p class="subtitle" style="margin-bottom: 0;">Switch between Cloud Run production and local development</p>
+        </div>
+        <span id="healthBadge" class="badge badge-pending">Unknown</span>
+      </div>
+
+      <div class="server-bar">
+        <select id="serverSelect" onchange="onServerChange()">
+          <option value="https://examarena-api-320793842068.asia-south1.run.app/api/v1" selected>
+            Cloud Run Production (https://examarena-api-320793842068.asia-south1.run.app)
+          </option>
+          <option value="http://localhost:8080/api/v1">
+            Local Development (http://localhost:8080)
+          </option>
+          <option value="custom">Custom URL...</option>
+        </select>
+        <button class="btn-secondary" onclick="checkHealth()">Ping /health</button>
+      </div>
+      <input type="text" id="customUrlInput" placeholder="Enter custom backend API base URL..." style="display: none; margin-top: 10px; margin-bottom: 0;">
+    </div>
+
+    <!-- Card 1: Google Sign-In (Web) -->
+    <div class="card">
+      <h2>1. Google Sign-In Live Test</h2>
+      <p class="subtitle">Exchange Google ID token with ExamArena backend.</p>
+
+      <label>Google Web Client ID</label>
+      <input type="text" id="googleClientIdInput" placeholder="xxxx.apps.googleusercontent.com" value="">
+      <button class="btn-secondary" style="margin-bottom: 16px;" onclick="initGoogleButton()">Render Google Button</button>
+
+      <div id="googleBtnWrapper" style="display: flex; justify-content: center; margin-bottom: 16px;">
+        <div id="googleBtn"></div>
+      </div>
+
+      <div class="divider">OR TEST RAW ID TOKEN</div>
+      <label>Manual Google ID Token</label>
+      <input type="text" id="manualGoogleToken" placeholder="Paste Google ID Token JWT...">
+      <button onclick="submitManualGoogleToken()">Verify Token with Backend</button>
+    </div>
+
+    <!-- Card 2: Email OTP Verification -->
+    <div class="card">
+      <h2>2. Email OTP Live Test</h2>
+      <p class="subtitle">Dispatch OTP to email & verify code.</p>
+
+      <label>Your Email Address</label>
+      <input type="email" id="testEmail" placeholder="aspirant@example.com" value="noobyxerror@gmail.com">
+      
+      <button id="btnSendOTP" onclick="sendEmailOTP()">Send Verification Code</button>
+      <div id="timerDisplay" class="timer"></div>
+
+      <div class="divider">ENTER OTP</div>
+
+      <label>6-Digit Verification Code</label>
+      <div class="otp-inputs">
+        <input type="text" maxlength="1" class="otp-digit" oninput="moveNext(this, 0)">
+        <input type="text" maxlength="1" class="otp-digit" oninput="moveNext(this, 1)">
+        <input type="text" maxlength="1" class="otp-digit" oninput="moveNext(this, 2)">
+        <input type="text" maxlength="1" class="otp-digit" oninput="moveNext(this, 3)">
+        <input type="text" maxlength="1" class="otp-digit" oninput="moveNext(this, 4)">
+        <input type="text" maxlength="1" class="otp-digit" oninput="moveNext(this, 5)">
+      </div>
+
+      <button onclick="verifyEmailOTP()">Verify OTP Code</button>
+    </div>
+
+    <!-- Live Response Console -->
+    <div class="card full-width">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h2>Live API Response Inspector</h2>
+        <span id="statusBadge" class="badge badge-pending">Ready</span>
+      </div>
+      <pre id="responseLog">// Click "Ping /health" or test an auth endpoint to inspect live responses...</pre>
+    </div>
+  </div>
+
+  <script>
+    let countdownInterval = null;
+
+    function getApiBase() {
+      const select = document.getElementById('serverSelect');
+      if (select.value === 'custom') {
+        return document.getElementById('customUrlInput').value.trim();
+      }
+      return select.value;
+    }
+
+    function onServerChange() {
+      const select = document.getElementById('serverSelect');
+      const customInput = document.getElementById('customUrlInput');
+      if (select.value === 'custom') {
+        customInput.style.display = 'block';
+      } else {
+        customInput.style.display = 'none';
+      }
+      checkHealth();
+    }
+
+    function logResponse(title, data, isSuccess = true) {
+      const badge = document.getElementById('statusBadge');
+      badge.className = `badge ${isSuccess ? 'badge-success' : 'badge-error'}`;
+      badge.textContent = isSuccess ? 'Success (200 OK)' : 'Error / Notice';
+      
+      const pre = document.getElementById('responseLog');
+      pre.textContent = `=== [${new Date().toLocaleTimeString()}] ${title} ===\nTarget: ${getApiBase()}\n\n` + JSON.stringify(data, null, 2);
+    }
+
+    // Ping /health
+    async function checkHealth() {
+      const baseUrl = getApiBase();
+      // Health endpoint is at root host (remove /api/v1)
+      const healthUrl = baseUrl.replace(/\/api\/v1\/?$/, '') + '/health';
+      const healthBadge = document.getElementById('healthBadge');
+      healthBadge.className = 'badge badge-pending';
+      healthBadge.textContent = 'Checking...';
+
+      const startTime = performance.now();
+      try {
+        const res = await fetch(healthUrl);
+        const data = await res.json();
+        const latency = Math.round(performance.now() - startTime);
+
+        if (res.ok) {
+          healthBadge.className = 'badge badge-success';
+          healthBadge.textContent = `Online (${latency}ms)`;
+          logResponse('GET /health (Server Online)', { ...data, latency_ms: latency }, true);
+        } else {
+          healthBadge.className = 'badge badge-error';
+          healthBadge.textContent = `HTTP ${res.status}`;
+          logResponse('GET /health (Failed)', data, false);
+        }
+      } catch (err) {
+        healthBadge.className = 'badge badge-error';
+        healthBadge.textContent = 'Unreachable';
+        logResponse('GET /health (Network Error)', { error: err.message, target: healthUrl }, false);
+      }
+    }
+
+    // Google Sign-In Initializer
+    function initGoogleButton() {
+      const clientId = document.getElementById('googleClientIdInput').value.trim();
+      if (!clientId) {
+        alert('Please enter your Google Web Client ID first!');
+        return;
+      }
+
+      if (window.google) {
+        google.accounts.id.initialize({
+          client_id: clientId,
+          callback: handleGoogleCredentialResponse
+        });
+        google.accounts.id.renderButton(
+          document.getElementById('googleBtn'),
+          { theme: 'filled_blue', size: 'large', text: 'continue_with', width: 280 }
+        );
+        logResponse('Google Button Initialized', { client_id: clientId });
+      } else {
+        alert('Google Identity script is still loading. Please wait 2 seconds.');
+      }
+    }
+
+    async function handleGoogleCredentialResponse(response) {
+      logResponse('Google ID Token Received', { id_token_preview: response.credential.substring(0, 60) + '...' });
+      await sendGoogleTokenToBackend(response.credential);
+    }
+
+    async function submitManualGoogleToken() {
+      const token = document.getElementById('manualGoogleToken').value.trim();
+      if (!token) return alert('Please paste an ID token');
+      await sendGoogleTokenToBackend(token);
+    }
+
+    async function sendGoogleTokenToBackend(idToken) {
+      try {
+        const res = await fetch(`${getApiBase()}/auth/google`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id_token: idToken })
+        });
+        const json = await res.json();
+        logResponse('POST /auth/google Result', json, res.ok);
+      } catch (err) {
+        logResponse('POST /auth/google Error', { error: err.message }, false);
+      }
+    }
+
+    // Email OTP Dispatch
+    async function sendEmailOTP() {
+      const email = document.getElementById('testEmail').value.trim();
+      if (!email) return alert('Please enter an email address');
+
+      try {
+        const res = await fetch(`${getApiBase()}/auth/email/send-otp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email })
+        });
+        const json = await res.json();
+        logResponse('POST /auth/email/send-otp Result', json, res.ok);
+
+        if (res.ok) {
+          startCountdown(60);
+          if (json.data && json.data.dev_otp) {
+            fillOTP(json.data.dev_otp);
+          }
+        }
+      } catch (err) {
+        logResponse('Send OTP Network Error', { error: err.message }, false);
+      }
+    }
+
+    // Verify Email OTP
+    async function verifyEmailOTP() {
+      const email = document.getElementById('testEmail').value.trim();
+      const digits = Array.from(document.querySelectorAll('.otp-digit')).map(i => i.value).join('');
+      if (digits.length !== 6) return alert('Please enter all 6 digits');
+
+      try {
+        const res = await fetch(`${getApiBase()}/auth/email/verify-otp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email, otp: digits })
+        });
+        const json = await res.json();
+        logResponse('POST /auth/email/verify-otp Result', json, res.ok);
+      } catch (err) {
+        logResponse('Verify OTP Network Error', { error: err.message }, false);
+      }
+    }
+
+    function moveNext(input, index) {
+      const digits = document.querySelectorAll('.otp-digit');
+      if (input.value && index < 5) digits[index + 1].focus();
+    }
+
+    function fillOTP(code) {
+      const digits = document.querySelectorAll('.otp-digit');
+      for (let i = 0; i < 6 && i < code.length; i++) {
+        digits[i].value = code[i];
+      }
+    }
+
+    function startCountdown(seconds) {
+      const btn = document.getElementById('btnSendOTP');
+      const timerDisp = document.getElementById('timerDisplay');
+      btn.disabled = true;
+      let remaining = seconds;
+
+      clearInterval(countdownInterval);
+      countdownInterval = setInterval(() => {
+        remaining--;
+        timerDisp.textContent = `Resend available in ${remaining}s`;
+        if (remaining <= 0) {
+          clearInterval(countdownInterval);
+          btn.disabled = false;
+          timerDisp.textContent = '';
+        }
+      }, 1000);
+    }
+
+    // Initial health check on page load
+    window.addEventListener('DOMContentLoaded', () => {
+      checkHealth();
+    });
+  </script>
+</body>
+</html>

@@ -33,23 +33,34 @@ func main() {
 	}
 	defer pool.Close()
 
-	// Locate initial schema SQL
-	migrationPath := filepath.Join("..", "database", "migrations", "001_initial_schema.sql")
-	if _, err := os.Stat(migrationPath); os.IsNotExist(err) {
-		// Try from root
-		migrationPath = filepath.Join("database", "migrations", "001_initial_schema.sql")
+	// Locate migrations directory
+	migrationsDir := filepath.Join("..", "database", "migrations")
+	if _, err := os.Stat(migrationsDir); os.IsNotExist(err) {
+		migrationsDir = filepath.Join("database", "migrations")
 	}
 
-	content, err := os.ReadFile(migrationPath)
+	entries, err := os.ReadDir(migrationsDir)
 	if err != nil {
-		log.Fatalf("Failed to read migration file at %s: %v", migrationPath, err)
+		log.Fatalf("Failed to read migrations directory at %s: %v", migrationsDir, err)
 	}
 
-	log.Printf("Executing migration: %s", migrationPath)
-	if _, err := pool.Exec(ctx, string(content)); err != nil {
-		log.Fatalf("Migration execution failed: %v", err)
+	for _, entry := range entries {
+		if entry.IsDir() || filepath.Ext(entry.Name()) != ".sql" {
+			continue
+		}
+
+		filePath := filepath.Join(migrationsDir, entry.Name())
+		content, err := os.ReadFile(filePath)
+		if err != nil {
+			log.Fatalf("Failed to read migration file %s: %v", filePath, err)
+		}
+
+		log.Printf("Executing migration: %s", entry.Name())
+		if _, err := pool.Exec(ctx, string(content)); err != nil {
+			log.Fatalf("Migration execution failed for %s: %v", entry.Name(), err)
+		}
+		log.Printf("✓ Migration %s applied successfully!", entry.Name())
 	}
-	log.Println("✓ Initial schema migration applied successfully!")
 
 	// Seed Standard Indian Government Examinations
 	seedQuery := `

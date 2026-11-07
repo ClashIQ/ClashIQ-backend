@@ -39,12 +39,13 @@ func TestSwitchActiveExam(t *testing.T) {
 	oldExamID := uuid.New()
 	newExamID := uuid.New()
 	userID := uuid.New()
+	email := "aspirant@examarena.com"
 
 	repo := &mockUserRepo{
 		userProfile: &ProfileResponse{
 			ID:    userID,
 			Name:  "Aspirant",
-			Email: "aspirant@examarena.com",
+			Email: &email,
 			ActiveExam: &ExamOverview{
 				ID:         oldExamID,
 				Name:       "SSC CGL",

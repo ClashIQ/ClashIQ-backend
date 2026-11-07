@@ -5,7 +5,10 @@ import "github.com/google/uuid"
 type ProfileResponse struct {
 	ID                uuid.UUID     `json:"id"`
 	Name              string        `json:"name"`
-	Email             string        `json:"email"`
+	Email             *string       `json:"email"`
+	Phone             *string       `json:"phone"`
+	IsEmailVerified   bool          `json:"is_email_verified"`
+	IsPhoneVerified   bool          `json:"is_phone_verified"`
 	AvatarURL         *string       `json:"avatar_url"`
 	PreferredLanguage string        `json:"preferred_language"`
 	XP                int           `json:"xp"`
@@ -37,4 +40,3 @@ type SwitchExamResponse struct {
 	Rating       int       `json:"rating"`
 	Message      string    `json:"message"`
 }
-

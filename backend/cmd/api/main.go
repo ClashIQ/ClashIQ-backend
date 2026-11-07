@@ -22,7 +22,9 @@ import (
 	"github.com/examarena/backend/internal/user"
 	wsDomain "github.com/examarena/backend/internal/websocket"
 	"github.com/examarena/backend/pkg/database"
+	"github.com/examarena/backend/pkg/googleauth"
 	"github.com/examarena/backend/pkg/jwt"
+	"github.com/examarena/backend/pkg/notifier"
 	"github.com/examarena/backend/pkg/redis"
 	"github.com/examarena/backend/pkg/response"
 	"github.com/go-chi/chi/v5"
@@ -126,8 +128,21 @@ func main() {
 		matcherEngine := matchmaking.NewMatcherEngine(queueMgr, matchCreator)
 		matcherEngine.Start(context.Background())
 
-		// Services
-		authService := auth.NewService(authRepo, jwtManager, cfg.JWTRefreshExpiry)
+		// Free Services: Email OTP & Google Sign-In (Web & Mobile)
+		emailSender := notifier.NewEmailSender(cfg.SMTPHost, cfg.SMTPPort, cfg.SMTPUsername, cfg.SMTPPassword, cfg.SMTPFromEmail)
+		googleValidator := googleauth.NewValidator(cfg.GetAllowedGoogleClientIDs()...)
+
+		authService := auth.NewService(auth.ServiceConfig{
+			Repo:            authRepo,
+			JWTManager:      jwtManager,
+			EmailSender:     emailSender,
+			GoogleValidator: googleValidator,
+			RefreshExpiry:   cfg.JWTRefreshExpiry,
+			OTPExpiry:       cfg.OTPExpiryDuration,
+			OTPCooldown:     cfg.OTPCooldownDuration,
+			EnableDevOTP:    cfg.EnableDevOTP,
+			TestBypassOTP:   cfg.TestBypassOTP,
+		})
 		userService := user.NewService(userRepo, redisClient)
 		examService := exam.NewService(examRepo)
 		questionService := question.NewService(questionRepo)

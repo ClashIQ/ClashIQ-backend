@@ -22,6 +22,7 @@
       "name": "Base Environment",
       "data": {
         "base_url": "http://localhost:8080/api/v1",
+        "prod_base_url": "https://examarena-api-320793842068.asia-south1.run.app/api/v1",
         "access_token": "",
         "refresh_token": "",
         "exam_id": "",
@@ -188,6 +189,78 @@
         "token": "{{ _.access_token }}"
       },
       "metaSortKey": 204,
+      "_type": "request"
+    },
+    {
+      "_id": "req_send_email_otp",
+      "parentId": "fld_auth",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/auth/email/send-otp",
+      "name": "Send Email OTP",
+      "description": "Sends a 6-digit verification code to the specified email address.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"arjun@example.com\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 205,
+      "_type": "request"
+    },
+    {
+      "_id": "req_verify_email_otp",
+      "parentId": "fld_auth",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/auth/email/verify-otp",
+      "name": "Verify Email OTP",
+      "description": "Validates 6-digit verification code and marks email as verified.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"arjun@example.com\",\n  \"otp\": \"123456\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 206,
+      "_type": "request"
+    },
+    {
+      "_id": "req_google_signin",
+      "parentId": "fld_auth",
+      "modified": 1772611800000,
+      "created": 1772611800000,
+      "url": "{{ _.base_url }}/auth/google",
+      "name": "Google Sign-In",
+      "description": "Exchanges Google ID Token for ExamArena JWT tokens. Links existing accounts or creates new users.",
+      "method": "POST",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"id_token\": \"your-google-id-token-here\"\n}"
+      },
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "authentication": {},
+      "metaSortKey": 207,
       "_type": "request"
     },
     {
