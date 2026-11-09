@@ -28,6 +28,7 @@ type AnswerSubmission struct {
 	SelectedOptionID *uuid.UUID `json:"selected_option_id,omitempty"`
 	SelectedValue    *string    `json:"selected_value,omitempty"`
 	ClientTimestamp  time.Time  `json:"client_timestamp"`
+	ResponseTimeMS   int        `json:"response_time_ms,omitempty"`
 }
 
 type QuestionResultPayload struct {

@@ -43,6 +43,19 @@ type JoinChallengeRequest struct {
 	InviteCode string `json:"invite_code"`
 }
 
+type ChallengeResponse struct {
+	ID           uuid.UUID  `json:"id"`
+	ChallengerID uuid.UUID  `json:"challenger_id"`
+	ChallengedID *uuid.UUID `json:"challenged_id,omitempty"`
+	ExamID       uuid.UUID  `json:"exam_id"`
+	GameMode     string     `json:"game_mode"`
+	InviteCode   string     `json:"invite_code"`
+	Status       string     `json:"status"` // PENDING, ACCEPTED, EXPIRED
+	BattleID     *uuid.UUID `json:"battle_id,omitempty"`
+	ExpiresAt    time.Time  `json:"expires_at"`
+	CreatedAt    time.Time  `json:"created_at"`
+}
+
 type MatchEvent struct {
 	BattleID    uuid.UUID `json:"battle_id"`
 	ExamID      uuid.UUID `json:"exam_id"`

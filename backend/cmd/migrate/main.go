@@ -44,22 +44,64 @@ func main() {
 		log.Fatalf("Failed to read migrations directory at %s: %v", migrationsDir, err)
 	}
 
+	// Create schema_migrations tracking table if it doesn't exist
+	createMigrationsTable := `
+		CREATE TABLE IF NOT EXISTS schema_migrations (
+			version VARCHAR(255) PRIMARY KEY,
+			applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+		);
+	`
+	if _, err := pool.Exec(ctx, createMigrationsTable); err != nil {
+		log.Fatalf("Failed to initialize schema_migrations table: %v", err)
+	}
+
+	// Check if initial schema was already applied historically
+	var usersTableExists bool
+	_ = pool.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'users')").Scan(&usersTableExists)
+	if usersTableExists {
+		_, _ = pool.Exec(ctx, "INSERT INTO schema_migrations (version) VALUES ('001_initial_schema.sql') ON CONFLICT DO NOTHING")
+	}
+
 	for _, entry := range entries {
 		if entry.IsDir() || filepath.Ext(entry.Name()) != ".sql" {
 			continue
 		}
 
-		filePath := filepath.Join(migrationsDir, entry.Name())
+		version := entry.Name()
+		var alreadyApplied bool
+		err := pool.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM schema_migrations WHERE version = $1)", version).Scan(&alreadyApplied)
+		if err == nil && alreadyApplied {
+			log.Printf("• Migration %s is already applied, skipping.", version)
+			continue
+		}
+
+		filePath := filepath.Join(migrationsDir, version)
 		content, err := os.ReadFile(filePath)
 		if err != nil {
 			log.Fatalf("Failed to read migration file %s: %v", filePath, err)
 		}
 
-		log.Printf("Executing migration: %s", entry.Name())
-		if _, err := pool.Exec(ctx, string(content)); err != nil {
-			log.Fatalf("Migration execution failed for %s: %v", entry.Name(), err)
+		log.Printf("Executing migration: %s", version)
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			log.Fatalf("Failed to start transaction for %s: %v", version, err)
 		}
-		log.Printf("✓ Migration %s applied successfully!", entry.Name())
+
+		if _, err := tx.Exec(ctx, string(content)); err != nil {
+			tx.Rollback(ctx)
+			log.Fatalf("Migration execution failed for %s: %v", version, err)
+		}
+
+		if _, err := tx.Exec(ctx, "INSERT INTO schema_migrations (version) VALUES ($1)", version); err != nil {
+			tx.Rollback(ctx)
+			log.Fatalf("Failed to record migration %s in schema_migrations: %v", version, err)
+		}
+
+		if err := tx.Commit(ctx); err != nil {
+			log.Fatalf("Failed to commit migration %s: %v", version, err)
+		}
+
+		log.Printf("✓ Migration %s applied successfully!", version)
 	}
 
 	// Seed Standard Indian Government Examinations

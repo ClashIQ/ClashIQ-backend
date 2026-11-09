@@ -212,8 +212,8 @@ func main() {
 			api.Mount("/practice", practiceHandler.Routes(authMW))
 		}
 		if matchHandler != nil {
-			api.Mount("/matchmaking", matchHandler.Routes(authMW))
-			api.Mount("/challenges", matchHandler.Routes(authMW))
+			api.Mount("/matchmaking", matchHandler.MatchmakingRoutes(authMW))
+			api.Mount("/challenges", matchHandler.ChallengeRoutes(authMW))
 		}
 		if battleHandler != nil {
 			api.Mount("/battles", battleHandler.Routes(authMW))

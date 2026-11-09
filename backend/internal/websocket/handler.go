@@ -112,7 +112,9 @@ func (c *Client) readPump(h *Handler) {
 		case "submit_answer":
 			var sub battle.AnswerSubmission
 			if err := json.Unmarshal(msg.Payload, &sub); err == nil {
-				sub.ClientTimestamp = time.Now()
+				if sub.ClientTimestamp.IsZero() {
+					sub.ClientTimestamp = time.Now()
+				}
 				_ = h.battleEngine.SubmitAnswer(ctx, msg.BattleID, c.userID, sub)
 				c.sendAck("answer_acknowledged", msg.BattleID)
 			}
@@ -168,4 +170,3 @@ func (c *Client) sendAck(eventType string, battleID uuid.UUID) {
 	default:
 	}
 }
-

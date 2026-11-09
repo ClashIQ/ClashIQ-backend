@@ -41,9 +41,10 @@ type ActiveBattleRoom struct {
 	P1 *PlayerState
 	P2 *PlayerState
 
-	Questions       []question.QuestionDTO
-	CurrentQIndex   int
-	CurrentDeadline time.Time
+	Questions         []question.QuestionDTO
+	CurrentQIndex     int
+	CurrentDeadline   time.Time
+	QuestionStartTime time.Time
 
 	mu          sync.RWMutex
 	cancelTimer context.CancelFunc
@@ -193,7 +194,8 @@ func (e *BattleEngine) deliverNextQuestion(ctx context.Context, battleID uuid.UU
 
 	q := room.Questions[room.CurrentQIndex]
 	durationSec := 30
-	deadline := time.Now().Add(time.Duration(durationSec)*time.Second + 500*time.Millisecond) // 500ms network buffer
+	room.QuestionStartTime = time.Now()
+	deadline := room.QuestionStartTime.Add(time.Duration(durationSec)*time.Second + 500*time.Millisecond) // 500ms network buffer
 	room.CurrentDeadline = deadline
 
 	// Reset player question state
@@ -328,7 +330,7 @@ func (e *BattleEngine) evaluateCurrentQuestion(ctx context.Context, battleID uui
 	}
 
 	// Score P1
-	p1Summary := e.gradePlayerAnswer(room.P1, q.ID, correctOptID, 30)
+	p1Summary := e.gradePlayerAnswer(room.P1, q.ID, correctOptID, 30, room.QuestionStartTime)
 	room.P1.CurrentScore += p1Summary.TotalScore
 	if p1Summary.IsCorrect {
 		room.P1.CorrectCount++
@@ -336,7 +338,7 @@ func (e *BattleEngine) evaluateCurrentQuestion(ctx context.Context, battleID uui
 	room.P1.TotalTimeMS += p1Summary.ResponseTimeMS
 
 	// Score P2
-	p2Summary := e.gradePlayerAnswer(room.P2, q.ID, correctOptID, 30)
+	p2Summary := e.gradePlayerAnswer(room.P2, q.ID, correctOptID, 30, room.QuestionStartTime)
 	room.P2.CurrentScore += p2Summary.TotalScore
 	if p2Summary.IsCorrect {
 		room.P2.CorrectCount++
@@ -377,16 +379,27 @@ func (e *BattleEngine) evaluateCurrentQuestion(ctx context.Context, battleID uui
 	})
 }
 
-func (e *BattleEngine) gradePlayerAnswer(p *PlayerState, qID, correctOptID uuid.UUID, durationSec int) PlayerAnswerSummary {
+func (e *BattleEngine) gradePlayerAnswer(p *PlayerState, qID, correctOptID uuid.UUID, durationSec int, qStartTime time.Time) PlayerAnswerSummary {
 	summary := PlayerAnswerSummary{
 		UserID: p.UserID,
 	}
 
 	if p.LastAnswer != nil && p.LastAnswer.SelectedOptionID != nil {
 		summary.SelectedOption = p.LastAnswer.SelectedOptionID
-		summary.ResponseTimeMS = int(time.Since(p.LastAnswer.ClientTimestamp).Milliseconds())
-		if summary.ResponseTimeMS <= 0 {
-			summary.ResponseTimeMS = 1200 // default reasonable response latency
+
+		if p.LastAnswer.ResponseTimeMS > 0 && p.LastAnswer.ResponseTimeMS <= (durationSec+1)*1000 {
+			summary.ResponseTimeMS = p.LastAnswer.ResponseTimeMS
+		} else if !qStartTime.IsZero() {
+			elapsed := int(p.LastAnswer.ClientTimestamp.Sub(qStartTime).Milliseconds())
+			if elapsed < 100 {
+				elapsed = 100
+			}
+			if elapsed > durationSec*1000 {
+				elapsed = durationSec * 1000
+			}
+			summary.ResponseTimeMS = elapsed
+		} else {
+			summary.ResponseTimeMS = 1200
 		}
 
 		if *p.LastAnswer.SelectedOptionID == correctOptID {

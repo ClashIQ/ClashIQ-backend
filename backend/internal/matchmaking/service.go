@@ -25,6 +25,8 @@ type Service interface {
 	GetQueueStatus(ctx context.Context, userID uuid.UUID) (*QueueStatusResponse, error)
 	CreateChallenge(ctx context.Context, userID uuid.UUID, req CreateChallengeRequest) (*CreateChallengeResponse, error)
 	JoinChallenge(ctx context.Context, userID uuid.UUID, req JoinChallengeRequest) (*uuid.UUID, error)
+	GetChallenge(ctx context.Context, challengeID uuid.UUID) (*ChallengeResponse, error)
+	GetChallengeByCode(ctx context.Context, code string) (*ChallengeResponse, error)
 }
 
 type matchmakingService struct {
@@ -228,4 +230,73 @@ func (s *matchmakingService) JoinChallenge(ctx context.Context, userID uuid.UUID
 
 	return battleID, nil
 }
+
+func (s *matchmakingService) GetChallenge(ctx context.Context, challengeID uuid.UUID) (*ChallengeResponse, error) {
+	query := `
+		SELECT id, challenger_id, challenged_id, exam_id, game_mode, invite_code, status, battle_id, expires_at, created_at
+		FROM friend_challenges
+		WHERE id = $1
+	`
+	var res ChallengeResponse
+	err := s.db.QueryRow(ctx, query, challengeID).Scan(
+		&res.ID,
+		&res.ChallengerID,
+		&res.ChallengedID,
+		&res.ExamID,
+		&res.GameMode,
+		&res.InviteCode,
+		&res.Status,
+		&res.BattleID,
+		&res.ExpiresAt,
+		&res.CreatedAt,
+	)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrChallengeNotFound
+		}
+		return nil, err
+	}
+
+	if res.Status == "PENDING" && time.Now().After(res.ExpiresAt) {
+		res.Status = "EXPIRED"
+		_, _ = s.db.Exec(ctx, "UPDATE friend_challenges SET status = 'EXPIRED' WHERE id = $1", challengeID)
+	}
+
+	return &res, nil
+}
+
+func (s *matchmakingService) GetChallengeByCode(ctx context.Context, code string) (*ChallengeResponse, error) {
+	query := `
+		SELECT id, challenger_id, challenged_id, exam_id, game_mode, invite_code, status, battle_id, expires_at, created_at
+		FROM friend_challenges
+		WHERE invite_code = $1
+	`
+	var res ChallengeResponse
+	err := s.db.QueryRow(ctx, query, strings.ToUpper(strings.TrimSpace(code))).Scan(
+		&res.ID,
+		&res.ChallengerID,
+		&res.ChallengedID,
+		&res.ExamID,
+		&res.GameMode,
+		&res.InviteCode,
+		&res.Status,
+		&res.BattleID,
+		&res.ExpiresAt,
+		&res.CreatedAt,
+	)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrChallengeNotFound
+		}
+		return nil, err
+	}
+
+	if res.Status == "PENDING" && time.Now().After(res.ExpiresAt) {
+		res.Status = "EXPIRED"
+		_, _ = s.db.Exec(ctx, "UPDATE friend_challenges SET status = 'EXPIRED' WHERE id = $1", res.ID)
+	}
+
+	return &res, nil
+}
+
 
