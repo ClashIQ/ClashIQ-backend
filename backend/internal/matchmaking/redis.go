@@ -21,6 +21,9 @@ type QueueMember struct {
 	UserID     uuid.UUID `json:"user_id"`
 	Rating     int       `json:"rating"`
 	EnqueuedAt int64     `json:"enqueued_at"`
+	// rawJSON holds the exact bytes stored in the sorted set so callers
+	// can call ZREM without an extra ZRANGE scan.
+	rawJSON string
 }
 
 type RedisQueueManager struct {
@@ -67,6 +70,8 @@ func (m *RedisQueueManager) Enqueue(ctx context.Context, examID, userID uuid.UUI
 	}
 
 	// Atomic multi-exec: Add to Sorted Set + Set User Tracker
+	// We also store the member JSON so Dequeue can call ZREM directly (O(1)) instead
+	// of scanning all queue members with ZRANGE (O(n)).
 	pipe := m.client.TxPipeline()
 	pipe.ZAdd(ctx, queueKey, goredis.Z{
 		Score:  float64(member.EnqueuedAt),
@@ -78,6 +83,7 @@ func (m *RedisQueueManager) Enqueue(ctx context.Context, examID, userID uuid.UUI
 		"game_mode":   mode,
 		"rating":      rating,
 		"enqueued_at": member.EnqueuedAt,
+		"member_json": string(memberJSON),
 	})
 	pipe.Expire(ctx, trackerKey, 120*time.Second) // 2-min auto expiry safety
 
@@ -87,26 +93,21 @@ func (m *RedisQueueManager) Enqueue(ctx context.Context, examID, userID uuid.UUI
 
 func (m *RedisQueueManager) Dequeue(ctx context.Context, userID uuid.UUID) error {
 	trackerKey := m.UserTrackerKey(userID)
-	queueKey, err := m.client.HGet(ctx, trackerKey, "queue_key").Result()
-	if err != nil {
+	data, err := m.client.HGetAll(ctx, trackerKey).Result()
+	if err != nil || len(data) == 0 {
 		return ErrNotQueued
 	}
+	queueKey := data["queue_key"]
+	memberJSON := data["member_json"]
 
-	// Remove from sorted set
-	// Since member contains JSON with timestamp, search by prefix or scan members
-	members, err := m.client.ZRange(ctx, queueKey, 0, -1).Result()
-	if err == nil {
-		for _, mStr := range members {
-			var qm QueueMember
-			if err := json.Unmarshal([]byte(mStr), &qm); err == nil && qm.UserID == userID {
-				m.client.ZRem(ctx, queueKey, mStr)
-				break
-			}
-		}
+	pipe := m.client.TxPipeline()
+	if queueKey != "" && memberJSON != "" {
+		// O(1) direct removal — no ZRANGE scan needed
+		pipe.ZRem(ctx, queueKey, memberJSON)
 	}
-
-	m.client.Del(ctx, trackerKey)
-	return nil
+	pipe.Del(ctx, trackerKey)
+	_, err = pipe.Exec(ctx)
+	return err
 }
 
 func (m *RedisQueueManager) AcquireLock(ctx context.Context, userID uuid.UUID, ttl time.Duration) (bool, error) {
@@ -130,27 +131,20 @@ func (m *RedisQueueManager) GetQueueCandidates(ctx context.Context, queueKey str
 	for _, raw := range rawMembers {
 		var member QueueMember
 		if err := json.Unmarshal([]byte(raw), &member); err == nil {
+			member.rawJSON = raw // preserve exact bytes for O(1) ZREM later
 			candidates = append(candidates, member)
 		}
 	}
 	return candidates, nil
 }
 
-func (m *RedisQueueManager) RemoveCandidates(ctx context.Context, queueKey string, u1, u2 uuid.UUID) {
-	members, err := m.client.ZRange(ctx, queueKey, 0, -1).Result()
-	if err != nil {
-		return
-	}
-
+// RemoveCandidates atomically removes two matched players from the queue using their
+// rawJSON (the exact sorted-set member value) — no additional ZRANGE scan needed.
+func (m *RedisQueueManager) RemoveCandidates(ctx context.Context, queueKey string, p1, p2 QueueMember) {
 	pipe := m.client.TxPipeline()
-	for _, mStr := range members {
-		var qm QueueMember
-		if err := json.Unmarshal([]byte(mStr), &qm); err == nil {
-			if qm.UserID == u1 || qm.UserID == u2 {
-				pipe.ZRem(ctx, queueKey, mStr)
-				pipe.Del(ctx, m.UserTrackerKey(qm.UserID))
-			}
-		}
+	for _, p := range []QueueMember{p1, p2} {
+		pipe.ZRem(ctx, queueKey, p.rawJSON)
+		pipe.Del(ctx, m.UserTrackerKey(p.UserID))
 	}
 	_, _ = pipe.Exec(ctx)
 }

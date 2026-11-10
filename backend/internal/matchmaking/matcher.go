@@ -55,7 +55,15 @@ func (m *MatcherEngine) matchTick(ctx context.Context) {
 
 	for queueKey := range m.activeQueues {
 		candidates, err := m.queueMgr.GetQueueCandidates(ctx, queueKey)
-		if err != nil || len(candidates) < 2 {
+		if err != nil {
+			continue
+		}
+		// Auto-unregister empty queues so we stop polling them
+		if len(candidates) == 0 {
+			delete(m.activeQueues, queueKey)
+			continue
+		}
+		if len(candidates) < 2 {
 			continue
 		}
 
@@ -120,7 +128,7 @@ func (m *MatcherEngine) matchTick(ctx context.Context) {
 				}
 
 				// Remove both from queue atomically
-				m.queueMgr.RemoveCandidates(ctx, queueKey, p1.UserID, p2.UserID)
+				m.queueMgr.RemoveCandidates(ctx, queueKey, p1, p2)
 				matchedIndices[i] = true
 				matchedIndices[bestMatchIndex] = true
 
